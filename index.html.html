@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Planilha Scout - Scout Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            background: #e8ecf1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            width: 100%;
+            max-width: 900px;
+        }
+        .toolbar {
+            background: #1a3a5c;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .toolbar h1 {
+            font-size: 18px;
+        }
+        .toolbar select,
+        .toolbar button {
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: none;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .toolbar button {
+            background: #f15a24;
+            color: white;
+            font-weight: 600;
+        }
+        .toolbar button.exportar {
+            background: #2ecc71;
+        }
+        .abas {
+            display: flex;
+            background: #f0f0f0;
+            border-bottom: 2px solid #ddd;
+        }
+        .aba {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: 0.2s;
+        }
+        .aba.ativa {
+            color: #1a3a5c;
+            border-bottom-color: #f15a24;
+            background: white;
+        }
+        .conteudo-aba {
+            display: none;
+            padding: 15px;
+            overflow-x: auto;
+        }
+        .conteudo-aba.ativa {
+            display: block;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table th {
+            background: #1a3a5c;
+            color: white;
+            padding: 8px;
+            position: sticky;
+            top: 0;
+        }
+        table td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+        }
+        table td input {
+            width: 50px;
+            border: none;
+            text-align: center;
+            font-size: 13px;
+            background: transparent;
+        }
+        table td input:focus {
+            background: #fffde7;
+            outline: 2px solid #f15a24;
+            border-radius: 2px;
+        }
+        .grafico-simples {
+            background: #fafafa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .barra {
+            height: 20px;
+            background: #f15a24;
+            border-radius: 4px;
+            margin: 4px 0;
+            color: white;
+            font-size: 10px;
+            padding-left: 6px;
+            line-height: 20px;
+            transition: width 0.3s;
+        }
+        .resumo {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .card-resumo {
+            background: #f0f4f8;
+            border-radius: 8px;
+            padding: 12px 18px;
+            text-align: center;
+            min-width: 90px;
+        }
+        .card-resumo .valor {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a3a5c;
+        }
+        .card-resumo .legenda {
+            font-size: 11px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="toolbar">
+            <h1>📊 Scout Lab — Planilha Tática</h1>
+            <select>
+                <option>Time A</option>
+                <option>Time B</option>
+            </select>
+            <button onclick="atualizarGraficos()">🔄 Atualizar</button>
+            <button class="exportar" onclick="window.print()">📥 Exportar PDF</button>
+        </div>
+        <div class="abas">
+            <div class="aba ativa" onclick="trocarAba('saque', this)">🟠 Saque</div>
+            <div class="aba" onclick="trocarAba('passe', this)">🔵 Passe</div>
+            <div class="aba" onclick="trocarAba('ataque', this)">🔴 Ataque</div>
+            <div class="aba" onclick="trocarAba('bloqueio', this)">🟡 Bloqueio</div>
+            <div class="aba" onclick="trocarAba('dashboard', this)">📈 Dashboard</div>
+        </div>
+
+        <!-- Aba Saque -->
+        <div class="conteudo-aba ativa" id="aba-saque">
+            <table>
+                <thead><tr><th>Jogador</th><th>Nº</th><th>Totais</th><th>Ponto</th><th>Erro</th><th>Ace</th><th>Força</th><th>Colocado</th><th>Flutuante</th><th>Eficiência %</th></tr></thead>
+                <tbody id="tabela-saque">
+                    <!-- Linhas geradas via JS -->
+                </tbody>
+            </table>
+            <div style="margin-top:10px;"><button onclick="adicionarLinha('tabela-saque', 10)">+ Adicionar jogador</button></div>
+        </div>
+
+        <!-- Aba Passe -->
+        <div class="conteudo-aba" id="aba-passe">
+            <table>
+                <thead><tr><th>Jogador</th><th>Nº</th><th>Totais</th><th>A (perfeito)</th><th>B (regular)</th><th>C (ruim)</th><th>Erro</th><th>Eficiência %</th></tr></thead>
+                <tbody id="tabela-passe"></tbody>
+            </table>
+            <div style="margin-top:10px;"><button onclick="adicionarLinha('tabela-passe', 7)">+ Adicionar jogador</button></div>
+        </div>
+
+        <!-- Aba Ataque -->
+        <div class="conteudo-aba" id="aba-ataque">
+            <table>
+                <thead><tr><th>Jogador</th><th>Nº</th><th>Totais</th><th>Ponto</th><th>Continuidade</th><th>Bloqueado</th><th>Erro</th><th>Eficiência %</th></tr></thead>
+                <tbody id="tabela-ataque"></tbody>
+            </table>
+            <div style="margin-top:10px;"><button onclick="adicionarLinha('tabela-ataque', 7)">+ Adicionar jogador</button></div>
+        </div>
+
+        <!-- Aba Bloqueio -->
+        <div class="conteudo-aba" id="aba-bloqueio">
+            <table>
+                <thead><tr><th>Jogador</th><th>Nº</th><th>Totais</th><th>Ponto</th><th>Toque</th><th>Erro</th><th>Eficiência %</th></tr></thead>
+                <tbody id="tabela-bloqueio"></tbody>
+            </table>
+            <div style="margin-top:10px;"><button onclick="adicionarLinha('tabela-bloqueio', 6)">+ Adicionar jogador</button></div>
+        </div>
+
+        <!-- Aba Dashboard -->
+        <div class="conteudo-aba" id="aba-dashboard">
+            <div class="resumo" id="resumo-cards"></div>
+            <div class="grafico-simples">
+                <h4>📊 Eficiência por jogador (Saque)</h4>
+                <div id="barras-saque"></div>
+            </div>
+            <div class="grafico-simples" style="margin-top:15px;">
+                <h4>📊 Eficiência por jogador (Ataque)</h4>
+                <div id="barras-ataque"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar tabelas com 3 linhas cada
+        const tabelas = ['tabela-saque', 'tabela-passe', 'tabela-ataque', 'tabela-bloqueio'];
+        const colunasPorTabela = {
+            'tabela-saque': 10,
+            'tabela-passe': 7,
+            'tabela-ataque': 7,
+            'tabela-bloqueio': 6
+        };
+
+        tabelas.forEach(id => {
+            const qtdColunas = colunasPorTabela[id];
+            for (let i = 0; i < 4; i++) {
+                adicionarLinha(id, qtdColunas, true);
+            }
+        });
+
+        function adicionarLinha(tabelaId, qtdColunas, silent) {
+            const tbody = document.getElementById(tabelaId);
+            if (!tbody) return;
+            const tr = document.createElement('tr');
+            // Primeira célula: nome do jogador
+            const tdNome = document.createElement('td');
+            const inputNome = document.createElement('input');
+            inputNome.style.width = '80px';
+            inputNome.placeholder = 'Nome';
+            tdNome.appendChild(inputNome);
+            tr.appendChild(tdNome);
+            // Demais células numéricas
+            for (let i = 1; i < qtdColunas; i++) {
+                const td = document.createElement('td');
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.min = '0';
+                input.value = '0';
+                input.addEventListener('input', () => atualizarGraficos());
+                td.appendChild(input);
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+            if (!silent) atualizarGraficos();
+        }
+
+        function trocarAba(nome, el) {
+            document.querySelectorAll('.aba').forEach(a => a.classList.remove('ativa'));
+            document.querySelectorAll('.conteudo-aba').forEach(c => c.classList.remove('ativa'));
+            el.classList.add('ativa');
+            document.getElementById('aba-' + nome).classList.add('ativa');
+            if (nome === 'dashboard') atualizarGraficos();
+        }
+
+        function atualizarGraficos() {
+            // Coletar dados de saque
+            const linhasSaque = document.querySelectorAll('#tabela-saque tr');
+            const barrasSaque = document.getElementById('barras-saque');
+            const resumoCards = document.getElementById('resumo-cards');
+            let htmlBarras = '';
+            let totalPontosSaque = 0;
+            let totalErrosSaque = 0;
+            let totalAces = 0;
+
+            linhasSaque.forEach(linha => {
+                const inputs = linha.querySelectorAll('input');
+                if (inputs.length < 9) return;
+                const nome = inputs[0].value || 'Anônimo';
+                const ponto = parseInt(inputs[3].value) || 0;
+                const erro = parseInt(inputs[4].value) || 0;
+                const ace = parseInt(inputs[5].value) || 0;
+                const total = ponto + erro + ace + (parseInt(inputs[6].value) || 0) + (parseInt(
+                    inputs[7].value) || 0) + (parseInt(inputs[8].value) || 0);
+                const eficiencia = total > 0 ? Math.round((ponto + ace - erro) / total * 100) : 0;
+                const cor = eficiencia > 50 ? '#2ecc71' : eficiencia > 0 ? '#f1c40f' : '#e74c3c';
+                htmlBarras +=
+                    `<div class="barra" style="width:${Math.max(eficiencia, 5)}%;background:${cor};">${nome}: ${eficiencia}%</div>`;
+                totalPontosSaque += ponto;
+                totalErrosSaque += erro;
+                totalAces += ace;
+            });
+
+            barrasSaque.innerHTML = htmlBarras ||
+                '<p style="color:#999;">Nenhum dado registrado ainda.</p>';
+
+            // Atualizar cards de resumo
+            resumoCards.innerHTML = `
+            <div class="card-resumo"><div class="valor">${totalPontosSaque}</div><div class="legenda">Pontos de Saque</div></div>
+            <div class="card-resumo"><div class="valor">${totalAces}</div><div class="legenda">Aces</div></div>
+            <div class="card-resumo"><div class="valor">${totalErrosSaque}</div><div class="legenda">Erros de Saque</div></div>
+          `;
+
+            // Atualizar barras de ataque
+            const linhasAtaque = document.querySelectorAll('#tabela-ataque tr');
+            const barrasAtaque = document.getElementById('barras-ataque');
+            let htmlBarrasAtq = '';
+            linhasAtaque.forEach(linha => {
+                const inputs = linha.querySelectorAll('input');
+                if (inputs.length < 6) return;
+                const nome = inputs[0].value || 'Anônimo';
+                const ponto = parseInt(inputs[3].value) || 0;
+                const erro = parseInt(inputs[6].value) || 0;
+                const total = ponto + erro + (parseInt(inputs[4].value) || 0) + (parseInt(inputs[5]
+                    .value) || 0);
+                const eficiencia = total > 0 ? Math.round((ponto - erro) / total * 100) : 0;
+                const cor = eficiencia > 40 ? '#2ecc71' : eficiencia > 0 ? '#f1c40f' : '#e74c3c';
+                htmlBarrasAtq +=
+                    `<div class="barra" style="width:${Math.max(eficiencia, 5)}%;background:${cor};">${nome}: ${eficiencia}%</div>`;
+            });
+            barrasAtaque.innerHTML = htmlBarrasAtq ||
+                '<p style="color:#999;">Nenhum dado de ataque ainda.</p>';
+        }
+
+        // Inicializar gráficos
+        atualizarGraficos();
+    </script>
+</body>
+</html>
